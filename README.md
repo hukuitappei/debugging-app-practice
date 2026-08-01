@@ -1,66 +1,104 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# debugging-app-practice
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## 概要
 
-## About Laravel
+COACHTECH 教材 Tutorial 10-4「デバッグ ハンズオン演習」で作成した成果物です。  
+Laravelを使用してユーザー登録機能を実装し、発生したエラーの原因調査と修正を行いました。
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+また、登録済みのメールアドレスが再入力された場合に、データベースの重複エラーが表示されないようバリデーションを追加しました。
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 使用技術
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.x
+- Laravel 10.x
+- MySQL
+- Laravel Blade
+- Eloquent ORM
+- Laravel バリデーション
+- デバッグツール（`dd()`、`dump()`、`Log`ファサード）
 
-## Learning Laravel
+## 実装・修正した内容
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Mass Assignmentエラーへの対応
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+`User::create()`で値を一括登録できるように、`app/Models/User.php`の`$fillable`へ必要な属性を追加しました。
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```php
+protected $fillable = [
+    'name',
+    'email',
+    'password',
+];
+```
 
-## Laravel Sponsors
+### メールアドレスの重複登録への対応
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+同じメールアドレスを登録した際、次のデータベースエラーが発生していました。
 
-### Premium Partners
+```text
+SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry
+```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+登録処理のバリデーションへ`unique`ルールを追加し、データベースエラーが発生する前に入力エラーとして表示されるよう修正しました。
 
-## Contributing
+```php
+$validated = $request->validate([
+    'name' => ['required', 'string', 'max:255'],
+    'email' => ['required', 'email', 'unique:users,email'],
+    'password' => ['required', 'string', 'min:8'],
+]);
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+これにより、登録済みのメールアドレスが入力された場合はSQLエラーではなく、メールアドレスの重複を知らせるバリデーションエラーが表示されます。
 
-## Code of Conduct
+## 学んだこと
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- `dd()`や`dump()`を使い、変数の値や処理の流れを確認する方法
+- `Log`ファサードを使い、画面上では分からない処理状況をログから調査する方法
+- `$fillable`によるMass Assignment対策
+- バリデーションによるメールアドレスの重複登録防止
 
-## Security Vulnerabilities
+## 動作確認
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+1. 必要なパッケージをインストールします。
 
-## License
+   ```bash
+   composer install
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+2. `.env.example`をコピーして、`.env`を作成します。
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. アプリケーションキーを生成します。
+
+   ```bash
+   php artisan key:generate
+   ```
+
+4. `.env`にデータベースの接続情報を設定し、マイグレーションを実行します。
+
+   ```bash
+   php artisan migrate
+   ```
+
+5. 開発サーバーを起動します。
+
+   ```bash
+   php artisan serve
+   ```
+
+6. ブラウザで次のURLへアクセスします。
+
+   ```text
+   http://127.0.0.1:8000
+   ```
+
+## 確認項目
+
+- 正しい入力内容でユーザー登録が完了すること
+- 必須項目が空の場合にバリデーションエラーが表示されること
+- 登録済みのメールアドレスを入力すると、重複を知らせるエラーが表示されること
+- メールアドレスの重複時に`SQLSTATE[23000]`が表示されないこと
